@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "space grotesk",
+        "createdAt": "2026-12-12T07:40:24.921Z",
+        "reason": "user-chosen font; rule itself suggests this exact ignore when intentional"
+      }
+    ]
+  }
+}
