@@ -125,26 +125,24 @@
     @keyframes red-flash { 0%,100%{color:var(--cyan)} 50%{color:var(--pink)} }
     .red-flash { animation: red-flash 0.4s ease; }
 
-    /* ---- WALKING CAT ---- */
-    #walkCat {
-      position: fixed; bottom: 24px; z-index: 500; pointer-events: auto;
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
-      transition: none;
+    /* ---- BOUNCING CAT ---- */
+    #bounceCat {
+      position: fixed; z-index: 500; pointer-events: auto; cursor: pointer;
+      width: 110px; border-radius: 12px; overflow: hidden;
+      box-shadow: 0 0 18px rgba(0,229,255,0.5), 0 4px 24px rgba(0,0,0,0.5);
+      transition: box-shadow 0.15s ease;
+      image-rendering: auto;
     }
-    .walk-bubble {
-      background: rgba(13,13,26,0.92); border: 1px solid rgba(0,229,255,0.3);
+    #bounceCat img { width: 100%; display: block; border-radius: 12px; }
+    #bounceCat:hover { box-shadow: 0 0 32px rgba(255,107,240,0.7), 0 4px 24px rgba(0,0,0,0.5); }
+    .bounce-bubble {
+      position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+      background: rgba(13,13,26,0.95); border: 1px solid rgba(0,229,255,0.35);
       border-radius: 8px 8px 8px 2px; padding: 0.5rem 0.75rem;
       font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--cyan);
-      white-space: nowrap; opacity: 0; transition: opacity 0.3s;
-      pointer-events: none; max-width: 180px; text-align: center;
+      white-space: nowrap; opacity: 0; transition: opacity 0.25s; pointer-events: none;
     }
-    .walk-bubble.show { opacity: 1; }
-    .walk-sprite {
-      font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--cyan);
-      text-shadow: 0 0 6px var(--cyan); white-space: pre; cursor: pointer;
-      line-height: 1.4; user-select: none; transition: color 0.2s, text-shadow 0.2s;
-    }
-    .walk-sprite:hover { color: var(--pink); text-shadow: 0 0 10px var(--pink); }
+    .bounce-bubble.show { opacity: 1; }
 
     /* ---- POLU CAM MODAL ---- */
     .modal-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.88); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; padding: 1.5rem; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
@@ -206,10 +204,10 @@
 <div id="cursor">🐾</div>
 <canvas id="bg-canvas"></canvas>
 
-<!-- WALKING CAT -->
-<div id="walkCat">
-  <div class="walk-bubble" id="walkBubble"></div>
-  <div class="walk-sprite" id="walkSprite"></div>
+<!-- BOUNCING CAT -->
+<div id="bounceCat">
+  <div class="bounce-bubble" id="bounceBubble"></div>
+  <img src="cat-bounce.gif" alt="Polu's spirit animal bouncing around" draggable="false" />
 </div>
 
 <!-- POLU CAM MODAL -->
@@ -428,76 +426,79 @@ document.querySelectorAll('.card').forEach(card => {
   });
 });
 
-// ==================== WALKING CAT ====================
-const walkCatEl  = document.getElementById('walkCat');
-const walkBubble = document.getElementById('walkBubble');
-const walkSprite = document.getElementById('walkSprite');
+// ==================== BOUNCING CAT (DVD screensaver style) ====================
+const bounceCat    = document.getElementById('bounceCat');
+const bounceBubble = document.getElementById('bounceBubble');
 
-const CAT_R = ['( ◕ ω ◕ )~~ →', '(◕ ω ◕ )~~~→'];
-const CAT_L = ['← ~~( ◕ ω ◕ )', '←~~~( ◕ ω ◕)'];
-const CAT_THOUGHTS = [
+const BOUNCE_QUIPS = [
+  'excuse me. coming through. 🐾',
   'napping is a lifestyle 🌙',
-  'this floor is mine 🐾',
   'do you have treats? 👑',
-  'excuse me. i live here. ✨',
-  'floor is warm here 😌',
-  'i see you. i choose to ignore you. 😤',
-  'the bandana stays on. 👑',
   'white fur everywhere. deal with it. 🤍',
+  'this corner is mine. 😤',
+  'i live here. 👑',
+  'floor is warm here 😌',
+  'polu was here. 🐾',
+  '...i was napping. 😴',
 ];
-const CAT_CLICKS = [
-  '🙄 i was busy.',
+const CLICK_QUIPS = [
   '😤 do not tap the cat.',
   '🤍 fine. ONE pet.',
   '👑 i am not a toy.',
-  '😴 let me walk.',
+  '🙄 i was busy.',
   '✨ yes. still me.',
 ];
+const GLOW_COLORS = [
+  'rgba(0,229,255,0.6)',   // cyan
+  'rgba(255,107,240,0.6)', // pink
+  'rgba(0,255,136,0.6)',   // green
+  'rgba(139,47,201,0.6)',  // purple
+  'rgba(255,210,0,0.6)',   // gold
+];
 
-let catX = -120, catDir = 1, catFrame = 0, catPaused = false, catClickQi = 0;
-let catBubbleTmo = null, catPauseTmo = null;
+const CAT_W = 110, CAT_H = 82; // display size
+let bx = Math.random() * (window.innerWidth  - CAT_W);
+let by = Math.random() * (window.innerHeight - CAT_H);
+let vx = (Math.random() < 0.5 ? 1 : -1) * (1.6 + Math.random() * 0.8);
+let vy = (Math.random() < 0.5 ? 1 : -1) * (1.6 + Math.random() * 0.8);
+let glowIdx = 0;
+let bubbleTmo = null, clickQi = 0;
 
-function showWalkBubble(text, dur=2200) {
-  walkBubble.textContent = text;
-  walkBubble.classList.add('show');
-  clearTimeout(catBubbleTmo);
-  catBubbleTmo = setTimeout(()=>walkBubble.classList.remove('show'), dur);
+function showBounceBubble(txt, dur=2000) {
+  bounceBubble.textContent = txt;
+  bounceBubble.classList.add('show');
+  clearTimeout(bubbleTmo);
+  bubbleTmo = setTimeout(()=>bounceBubble.classList.remove('show'), dur);
 }
 
-function walkCatLoop() {
-  if (!catPaused) {
-    catX += catDir * 1.2;
-    catFrame = (catFrame + 1) % 2;
-    if (catX > window.innerWidth + 120) { catDir = -1; catX = window.innerWidth + 120; }
-    if (catX < -120) { catDir = 1; catX = -120; }
-    walkCatEl.style.left = catX + 'px';
-    walkSprite.textContent = catDir === 1 ? CAT_R[catFrame % 2] : CAT_L[catFrame % 2];
+function bounceLoop() {
+  bx += vx; by += vy;
+  let bounced = false;
+  if (bx <= 0)                        { bx = 0;                        vx = Math.abs(vx);  bounced=true; }
+  if (bx >= window.innerWidth - CAT_W){ bx = window.innerWidth - CAT_W; vx = -Math.abs(vx); bounced=true; }
+  if (by <= 0)                        { by = 0;                         vy = Math.abs(vy);  bounced=true; }
+  if (by >= window.innerHeight-CAT_H) { by = window.innerHeight-CAT_H;  vy = -Math.abs(vy); bounced=true; }
+
+  if (bounced) {
+    glowIdx = (glowIdx + 1) % GLOW_COLORS.length;
+    bounceCat.style.boxShadow = `0 0 24px ${GLOW_COLORS[glowIdx]}, 0 4px 24px rgba(0,0,0,0.5)`;
+    if (Math.random() < 0.25) showBounceBubble(BOUNCE_QUIPS[Math.floor(Math.random()*BOUNCE_QUIPS.length)]);
   }
-  requestAnimationFrame(walkCatLoop);
+
+  bounceCat.style.left = bx + 'px';
+  bounceCat.style.top  = by + 'px';
+  // Flip image to face direction of travel
+  bounceCat.querySelector('img').style.transform = vx < 0 ? 'scaleX(-1)' : '';
+  requestAnimationFrame(bounceLoop);
 }
 
-// Occasionally pause and show a thought
-function scheduleThought() {
-  const delay = 8000 + Math.random() * 12000;
-  setTimeout(() => {
-    catPaused = true;
-    walkSprite.textContent = catDir === 1 ? '( ◕ ω ◕ )' : '( ◕ ω ◕ )';
-    showWalkBubble(CAT_THOUGHTS[Math.floor(Math.random()*CAT_THOUGHTS.length)], 2500);
-    clearTimeout(catPauseTmo);
-    catPauseTmo = setTimeout(() => { catPaused = false; scheduleThought(); }, 2800);
-  }, delay);
-}
-
-walkSprite.addEventListener('click', () => {
-  catPaused = true;
-  walkSprite.textContent = '( ◕ ◡ ◕ )';
-  showWalkBubble(CAT_CLICKS[catClickQi++ % CAT_CLICKS.length], 1800);
-  clearTimeout(catPauseTmo);
-  catPauseTmo = setTimeout(() => { catPaused = false; }, 2000);
+bounceCat.addEventListener('click', () => {
+  showBounceBubble(CLICK_QUIPS[clickQi++ % CLICK_QUIPS.length], 1800);
+  // Randomly change direction on click (feels playful)
+  vx *= -1; vy += (Math.random() - 0.5) * 1.2;
 });
 
-requestAnimationFrame(walkCatLoop);
-scheduleThought();
+bounceLoop();
 
 // ==================== PAW CATCHER GAME ====================
 const CATCH_Q = ['🐾!','mine!','✓','caught!','aha!','yes!'];
