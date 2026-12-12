@@ -71,10 +71,10 @@
     .hud-item { display: flex; align-items: center; gap: 0.3rem; }
     #timerVal.urgent { color: var(--pink); animation: timer-pulse 0.5s step-start infinite; }
     @keyframes timer-pulse { 50%{opacity:0.4} }
-    .game-area { position: relative; height: 300px; overflow: hidden; }
-    @media (max-width: 600px) { .game-area { height: 240px; } .fish { font-size: 1.9rem; } }
+    .game-area { position: relative; height: 320px; overflow: hidden; }
+    @media (max-width: 600px) { .game-area { height: 260px; } }
 
-    /* screens */
+    /* ---- Game screens ---- */
     .game-screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem; background: rgba(5,5,22,0.95); z-index: 20; text-align: center; padding: 1.5rem; transition: opacity 0.3s ease; }
     .game-screen.hidden { opacity: 0; pointer-events: none; }
     .game-screen h3 { font-family: 'DM Mono', monospace; font-size: 1.5rem; color: var(--cyan); text-shadow: 0 0 20px var(--cyan); letter-spacing: 0.1em; }
@@ -84,28 +84,67 @@
     .polu-rating { font-size: 1rem; color: var(--pink); font-weight: 700; }
     .end-subline { font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--muted); }
 
-    /* fish */
-    .fish { position: absolute; font-size: 1.7rem; cursor: pointer; user-select: none; z-index: 5; filter: drop-shadow(0 0 5px rgba(0,229,255,0.4)); transition: filter 0.08s; }
-    .fish:hover { filter: drop-shadow(0 0 12px rgba(0,229,255,0.9)) drop-shadow(0 0 3px white); transform: scale(1.2); }
-    .fish.golden { filter: drop-shadow(0 0 8px rgba(255,210,60,0.8)); }
-    .fish.golden:hover { filter: drop-shadow(0 0 16px rgba(255,210,60,1)); }
-    .fish.caught { animation: fish-pop 0.4s ease forwards; pointer-events: none; }
-    @keyframes fish-pop { 0%{transform:scale(1);opacity:1} 50%{transform:scale(2.2);opacity:0.6} 100%{transform:scale(0);opacity:0} }
-    .catch-pts { position: absolute; font-family: 'DM Mono', monospace; font-size: 0.85rem; font-weight: 700; pointer-events: none; z-index: 15; animation: float-up 0.9s ease forwards; }
-    @keyframes float-up { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-45px)} }
+    /* ---- Paw prints ---- */
+    .paw-print {
+      position: absolute; font-size: 2rem; cursor: pointer; user-select: none; z-index: 5;
+      display: flex; align-items: center; justify-content: center;
+      width: 56px; height: 56px; transform: translate(-50%, -50%);
+    }
+    .paw-print .paw-icon { font-size: 1.8rem; transition: transform 0.08s; pointer-events: none; }
+    .paw-print:hover .paw-icon { transform: scale(1.25); }
 
-    /* polu in game */
+    /* Countdown ring (SVG) */
+    .paw-print svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transform: rotate(-90deg); }
+    .paw-print .ring-track { fill: none; stroke: rgba(0,229,255,0.12); stroke-width: 2.5; }
+    .paw-print .ring-fill  { fill: none; stroke: var(--cyan); stroke-width: 2.5; stroke-linecap: round; transition: stroke 0.3s; }
+
+    .paw-print.golden .ring-fill { stroke: #FFD700; }
+    .paw-print.golden .paw-icon  { filter: drop-shadow(0 0 8px rgba(255,210,0,0.9)); }
+
+    @keyframes paw-in  { 0%{opacity:0;transform:translate(-50%,-50%) scale(0)} 15%{opacity:1;transform:translate(-50%,-50%) scale(1.25)} 30%{transform:translate(-50%,-50%) scale(1)} 100%{opacity:1;transform:translate(-50%,-50%) scale(1)} }
+    @keyframes paw-catch { 0%{opacity:1;transform:translate(-50%,-50%) scale(1)} 60%{opacity:0.8;transform:translate(-50%,-50%) scale(2.2)} 100%{opacity:0;transform:translate(-50%,-50%) scale(0)} }
+    @keyframes paw-miss  { 0%{opacity:1} 40%{opacity:0.8;filter:drop-shadow(0 0 12px var(--pink))} 100%{opacity:0;transform:translate(-50%,-50%) scale(0.5)} }
+
+    .paw-print.appearing { animation: paw-in 0.4s ease forwards; }
+    .paw-print.catching  { animation: paw-catch 0.35s ease forwards; pointer-events: none; }
+    .paw-print.missing   { animation: paw-miss 0.5s ease forwards; pointer-events: none; }
+
+    .catch-pts { position: absolute; font-family: 'DM Mono', monospace; font-size: 0.85rem; font-weight: 700; pointer-events: none; z-index: 15; transform: translate(-50%, -50%); animation: float-up 0.9s ease forwards; }
+    @keyframes float-up { 0%{opacity:1;transform:translate(-50%,-50%) translateY(0)} 100%{opacity:0;transform:translate(-50%,-50%) translateY(-45px)} }
+
+    /* Polu in game */
     .game-polu { position: absolute; bottom: 10px; left: 14px; font-family: 'DM Mono', monospace; font-size: 0.6rem; line-height: 1.45; color: var(--cyan); text-shadow: 0 0 6px var(--cyan); white-space: pre; z-index: 6; pointer-events: none; transition: color 0.3s, text-shadow 0.3s; }
     .game-polu.happy { color: var(--green); text-shadow: 0 0 10px var(--green); }
-    .game-polu.sad { color: var(--pink); text-shadow: 0 0 8px var(--pink); }
+    .game-polu.sad   { color: var(--pink);  text-shadow: 0 0 8px var(--pink); }
     .game-speech { position: absolute; bottom: 95px; left: 14px; background: rgba(0,229,255,0.07); border: 1px solid rgba(0,229,255,0.22); border-radius: 6px 6px 6px 2px; padding: 0.25rem 0.55rem; font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--cyan); white-space: nowrap; z-index: 7; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
     .game-speech.show { opacity: 1; }
 
-    /* score/escaped flash */
+    /* Score flash */
     @keyframes score-bump { 0%{transform:scale(1)} 40%{transform:scale(1.35)} 100%{transform:scale(1)} }
     .bump { animation: score-bump 0.25s ease; }
     @keyframes red-flash { 0%,100%{color:var(--cyan)} 50%{color:var(--pink)} }
     .red-flash { animation: red-flash 0.4s ease; }
+
+    /* ---- WALKING CAT ---- */
+    #walkCat {
+      position: fixed; bottom: 24px; z-index: 500; pointer-events: auto;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      transition: none;
+    }
+    .walk-bubble {
+      background: rgba(13,13,26,0.92); border: 1px solid rgba(0,229,255,0.3);
+      border-radius: 8px 8px 8px 2px; padding: 0.25rem 0.55rem;
+      font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--cyan);
+      white-space: nowrap; opacity: 0; transition: opacity 0.3s;
+      pointer-events: none; max-width: 180px; text-align: center;
+    }
+    .walk-bubble.show { opacity: 1; }
+    .walk-sprite {
+      font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--cyan);
+      text-shadow: 0 0 6px var(--cyan); white-space: pre; cursor: pointer;
+      line-height: 1.4; user-select: none; transition: color 0.2s, text-shadow 0.2s;
+    }
+    .walk-sprite:hover { color: var(--pink); text-shadow: 0 0 10px var(--pink); }
 
     /* ---- POLU CAM MODAL ---- */
     .modal-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.88); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; padding: 1.5rem; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
@@ -130,10 +169,8 @@
     .vf-bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
     .vf-br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
     .cam-status-bar { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 0.75rem; gap: 0.5rem; }
-    .cam-status-text { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--pink); flex: 1; }
+    .cam-status-text { font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--pink); flex: 1; }
     .cam-time { font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
-    .cam-hint { margin-top: 0.65rem; padding: 0.6rem 0.85rem; background: rgba(139,47,201,0.07); border-radius: 8px; font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--muted); line-height: 1.65; }
-    .cam-hint code { color: var(--purple); background: rgba(139,47,201,0.15); padding: 0 3px; border-radius: 3px; }
 
     /* ---- APPS ---- */
     .apps { padding: 2rem 1.5rem 7rem; max-width: 860px; margin: 0 auto; }
@@ -154,7 +191,7 @@
     .tag { display: inline-block; padding: 0.3rem 0.65rem; background: rgba(255,107,240,0.08); border: 1px solid rgba(255,107,240,0.25); border-radius: 20px; font-size: 0.72rem; font-family: 'DM Mono', monospace; color: var(--pink); letter-spacing: 0.05em; }
     .arrow-icon { position: absolute; top: 1.6rem; right: 1.6rem; font-size: 1.1rem; color: var(--purple); opacity: 0; transform: translate(-6px,6px); transition: opacity 0.3s ease,transform 0.3s ease; }
     .card:hover .arrow-icon { opacity: 1; transform: translate(0,0); }
-    footer { text-align: center; padding: 1.8rem 1.5rem; border-top: 1px solid rgba(139,47,201,0.12); font-family: 'DM Mono', monospace; font-size: 0.78rem; color: var(--muted); line-height: 1.9; }
+    footer { text-align: center; padding: 1.8rem 1.5rem 4rem; border-top: 1px solid rgba(139,47,201,0.12); font-family: 'DM Mono', monospace; font-size: 0.78rem; color: var(--muted); line-height: 1.9; }
     footer .hi { color: var(--pink); }
 
     /* Fade-ins */
@@ -168,6 +205,12 @@
 <body>
 <div id="cursor">🐾</div>
 <canvas id="bg-canvas"></canvas>
+
+<!-- WALKING CAT -->
+<div id="walkCat">
+  <div class="walk-bubble" id="walkBubble"></div>
+  <div class="walk-sprite" id="walkSprite"></div>
+</div>
 
 <!-- POLU CAM MODAL -->
 <div class="modal-overlay" id="camOverlay">
@@ -189,7 +232,6 @@
         <span class="cam-status-text" id="camStatus">POLU STATUS: loading...</span>
         <span class="cam-time" id="camTime">—</span>
       </div>
-      <div class="cam-hint">📲 to update: push <code>polu-live.jpg</code> to the GitHub repo</div>
     </div>
   </div>
 </div>
@@ -209,7 +251,7 @@
     </div>
     <p class="tagline fade-in d4" id="tagline"><span class="tb"></span></p>
     <div class="hero-ctas fade-in d5">
-      <button class="btn-neon btn-game" id="openGame">🐟 Fish Patrol</button>
+      <button class="btn-neon btn-game" id="openGame">🐾 Paw Catcher</button>
       <button class="btn-neon btn-cam" id="openCam">📸 Spy on Polu</button>
     </div>
     <div class="scroll-hint fade-in d6"><span>scroll</span><span>↓</span></div>
@@ -218,19 +260,19 @@
   <!-- GAME -->
   <section class="game-section fade-in d6" id="gameSection">
     <div class="section-title">
-      <h2>🐟 Fish Patrol</h2>
-      <p>// polu is hungry. don't let the fish escape.</p>
+      <h2>🐾 Paw Catcher</h2>
+      <p>// polu's paw prints are appearing everywhere. catch them before they fade.</p>
     </div>
     <div class="game-terminal" id="gameTerminal">
       <div class="game-hud">
         <span class="hud-item">SCORE: <strong id="scoreVal">0000</strong></span>
-        <span class="hud-item">ESCAPED: <strong id="escapedVal">0</strong>/5</span>
+        <span class="hud-item">MISSED: <strong id="missedVal">0</strong>/5</span>
         <span class="hud-item">TIME: <strong id="timerVal">01:00</strong></span>
       </div>
       <div class="game-area" id="gameArea">
         <div class="game-screen" id="startScreen">
-          <h3>🐟 FISH PATROL</h3>
-          <p class="gs-sub">polu is hungry. click fish before they swim away.<br>miss 5 and polu gives up on you.<br><br>🐟 = 10pts &nbsp;·&nbsp; 🐠 = 25pts &nbsp;·&nbsp; 🐡 = 50pts</p>
+          <h3>🐾 PAW CATCHER</h3>
+          <p class="gs-sub">polu's paw prints are appearing everywhere!<br>click them before they fade. miss 5 and polu hides.<br><br>🐾 = 10pts &nbsp;·&nbsp; ✨🐾 = 30pts (rare gold paw)</p>
           <p class="hs-label">HIGH SCORE: <span id="hsDisplay">0000</span></p>
           <button class="btn-neon btn-game" id="startBtn" style="animation:none;">▶ START</button>
         </div>
@@ -278,7 +320,7 @@
 
   <footer>
     <p>powered by <span class="hi">Polu</span> 🤍</p>
-    <p>"currently dreaming about fish, probably"</p>
+    <p>"currently dreaming about paw prints, probably"</p>
   </footer>
 </main>
 
@@ -287,9 +329,9 @@
 const cursor = document.getElementById('cursor');
 document.addEventListener('mousemove', e => { cursor.style.left = e.clientX+'px'; cursor.style.top = e.clientY+'px'; });
 document.addEventListener('mousedown', () => cursor.classList.add('clicking'));
-document.addEventListener('mouseup', () => cursor.classList.remove('clicking'));
+document.addEventListener('mouseup',   () => cursor.classList.remove('clicking'));
 
-// ---- Canvas background (paw prints + stars) ----
+// ---- Canvas background ----
 const canvas = document.getElementById('bg-canvas');
 const ctx = canvas.getContext('2d');
 let W, H;
@@ -327,7 +369,7 @@ function bgTick() {
 }
 bgTick();
 
-// ---- Fade-in on scroll ----
+// ---- Fade-in ----
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('vis'); }), {threshold:.08});
 document.querySelectorAll('.fade-in').forEach(el => io.observe(el));
 setTimeout(() => document.querySelectorAll('.hero .fade-in').forEach(el => el.classList.add('vis')), 80);
@@ -344,8 +386,7 @@ const lines = [
 let li=0, ci=0, del=false, waiting=false;
 const tEl = document.getElementById('tagline');
 function type() {
-  const line = lines[li];
-  const tb = '<span class="tb"></span>';
+  const line = lines[li]; const tb = '<span class="tb"></span>';
   if (!del) {
     ci++; tEl.innerHTML = line.slice(0,ci)+tb;
     if (ci === line.length) { if (!waiting) { waiting=true; setTimeout(()=>{del=true;waiting=false;type();},2800); return; } }
@@ -387,22 +428,88 @@ document.querySelectorAll('.card').forEach(card => {
   });
 });
 
-// ==================== FISH GAME ====================
-const FISH_TYPES = [
-  { emoji:'🐟', pts:10, spMult:1.0, prob:0.65 },
-  { emoji:'🐠', pts:25, spMult:1.4, prob:0.25 },
-  { emoji:'🐡', pts:50, spMult:1.9, prob:0.10 },
+// ==================== WALKING CAT ====================
+const walkCatEl  = document.getElementById('walkCat');
+const walkBubble = document.getElementById('walkBubble');
+const walkSprite = document.getElementById('walkSprite');
+
+const CAT_R = ['( ◕ ω ◕ )~~ →', '(◕ ω ◕ )~~~→'];
+const CAT_L = ['← ~~( ◕ ω ◕ )', '←~~~( ◕ ω ◕)'];
+const CAT_THOUGHTS = [
+  'napping is a lifestyle 🌙',
+  'this floor is mine 🐾',
+  'do you have treats? 👑',
+  'excuse me. i live here. ✨',
+  'floor is warm here 😌',
+  'i see you. i choose to ignore you. 😤',
+  'the bandana stays on. 👑',
+  'white fur everywhere. deal with it. 🤍',
 ];
-const CATCH_Q = ['yum!','mine!','✓','got it!','🐟!','yes!'];
-const MISS_Q  = ['ugh.','no!','😤','come back!','really?'];
+const CAT_CLICKS = [
+  '🙄 i was busy.',
+  '😤 do not tap the cat.',
+  '🤍 fine. ONE pet.',
+  '👑 i am not a toy.',
+  '😴 let me walk.',
+  '✨ yes. still me.',
+];
+
+let catX = -120, catDir = 1, catFrame = 0, catPaused = false, catClickQi = 0;
+let catBubbleTmo = null, catPauseTmo = null;
+
+function showWalkBubble(text, dur=2200) {
+  walkBubble.textContent = text;
+  walkBubble.classList.add('show');
+  clearTimeout(catBubbleTmo);
+  catBubbleTmo = setTimeout(()=>walkBubble.classList.remove('show'), dur);
+}
+
+function walkCatLoop() {
+  if (!catPaused) {
+    catX += catDir * 1.2;
+    catFrame = (catFrame + 1) % 2;
+    if (catX > window.innerWidth + 120) { catDir = -1; catX = window.innerWidth + 120; }
+    if (catX < -120) { catDir = 1; catX = -120; }
+    walkCatEl.style.left = catX + 'px';
+    walkSprite.textContent = catDir === 1 ? CAT_R[catFrame % 2] : CAT_L[catFrame % 2];
+  }
+  requestAnimationFrame(walkCatLoop);
+}
+
+// Occasionally pause and show a thought
+function scheduleThought() {
+  const delay = 8000 + Math.random() * 12000;
+  setTimeout(() => {
+    catPaused = true;
+    walkSprite.textContent = catDir === 1 ? '( ◕ ω ◕ )' : '( ◕ ω ◕ )';
+    showWalkBubble(CAT_THOUGHTS[Math.floor(Math.random()*CAT_THOUGHTS.length)], 2500);
+    clearTimeout(catPauseTmo);
+    catPauseTmo = setTimeout(() => { catPaused = false; scheduleThought(); }, 2800);
+  }, delay);
+}
+
+walkSprite.addEventListener('click', () => {
+  catPaused = true;
+  walkSprite.textContent = '( ◕ ◡ ◕ )';
+  showWalkBubble(CAT_CLICKS[catClickQi++ % CAT_CLICKS.length], 1800);
+  clearTimeout(catPauseTmo);
+  catPauseTmo = setTimeout(() => { catPaused = false; }, 2000);
+});
+
+requestAnimationFrame(walkCatLoop);
+scheduleThought();
+
+// ==================== PAW CATCHER GAME ====================
+const CATCH_Q = ['🐾!','mine!','✓','caught!','aha!','yes!'];
+const MISS_Q  = ['ugh.','noo!','😤','missed!','come back!'];
 const FACES   = { neutral:'◕  ◕', happy:'◕ ω ◕', sad:'— . —', excited:'◕◡◕', sleep:'— z —' };
 
-let gState='idle', gScore=0, gEscaped=0, gTime=60;
-let gFish=[], gFishId=0;
-let gSpawnTmo=null, gTimerIv=null, gRaf=null, gLast=0;
+let gState='idle', gScore=0, gMissed=0, gTime=60;
+let gPaws=[], gPawId=0;
+let gSpawnTmo=null, gTimerIv=null;
 
 const scoreVal   = document.getElementById('scoreVal');
-const escapedVal = document.getElementById('escapedVal');
+const missedVal  = document.getElementById('missedVal');
 const timerVal   = document.getElementById('timerVal');
 const startScreen= document.getElementById('startScreen');
 const endScreen  = document.getElementById('endScreen');
@@ -412,8 +519,8 @@ const gameSpeech = document.getElementById('gameSpeech');
 const gameArea   = document.getElementById('gameArea');
 const gameTerm   = document.getElementById('gameTerminal');
 
-let gHS = parseInt(localStorage.getItem('polu-hs')||'0');
-document.getElementById('hsDisplay').textContent = fmt4(gHS);
+let gHS = parseInt(localStorage.getItem('polu-hs2')||'0');
+document.getElementById('hsDisplay').textContent  = fmt4(gHS);
 document.getElementById('hsDisplay2').textContent = fmt4(gHS);
 
 function fmt4(n){ return String(Math.max(0,n)).padStart(4,'0'); }
@@ -426,45 +533,79 @@ function showSpeech(msg){
   clearTimeout(speechTmo); speechTmo=setTimeout(()=>gameSpeech.classList.remove('show'),950);
 }
 
-function getSpawnDelay(){ return Math.max(330, 1250 - gScore*1.6); }
+// How long each paw lasts (ms) — shrinks as score grows
+function getPawLife(){ return Math.max(1600, 3000 - gScore * 3); }
+// Spawn interval — decreases with score
+function getSpawnInterval(){ return Math.max(500, 1600 - gScore * 2.5); }
+// Max simultaneous paws
+function getMaxPaws(){ return gScore < 60 ? 2 : gScore < 180 ? 3 : 4; }
 
-function spawnFish(){
+function spawnPaw(){
   if(gState!=='playing') return;
-  const r=Math.random(); let cum=0, type=FISH_TYPES[0];
-  for(const t of FISH_TYPES){ cum+=t.prob; if(r<cum){type=t;break;} }
-  const id=gFishId++;
-  const y=Math.random()*58+8;
-  const spd=(Math.random()*14+9)*type.spMult + gScore*0.013;
-  const fish={id,type,y,x:103,spd,dead:false};
-  gFish.push(fish);
-  const el=document.createElement('div');
-  el.className='fish'+(type.pts>=50?' golden':'');
-  el.id='gf-'+id;
-  el.style.top=y+'%'; el.style.left='103%';
-  el.textContent=type.emoji;
-  el.addEventListener('click', e=>{ e.stopPropagation(); catchFish(id,el); });
-  el.addEventListener('touchstart', e=>{ e.preventDefault(); catchFish(id,el); },{passive:false});
+  if(gPaws.filter(p=>!p.done).length >= getMaxPaws()){
+    gSpawnTmo = setTimeout(spawnPaw, 300);
+    return;
+  }
+  const isGold = Math.random() < 0.08;
+  const pts = isGold ? 30 : 10;
+  const id = gPawId++;
+  const areaRect = gameArea.getBoundingClientRect();
+  const margin = 50;
+  // Keep away from bottom-left corner (where Polu sits)
+  let x, y;
+  do {
+    x = margin + Math.random() * (areaRect.width  - margin*2);
+    y = margin + Math.random() * (areaRect.height - margin*2);
+  } while(x < 120 && y > areaRect.height - 120); // avoid Polu zone
+  const life = getPawLife();
+  const paw = { id, pts, x, y, life, done: false };
+  gPaws.push(paw);
+
+  // Build DOM element
+  const el = document.createElement('div');
+  el.className = 'paw-print appearing' + (isGold ? ' golden' : '');
+  el.id = 'pp-'+id;
+  el.style.left = x+'px';
+  el.style.top  = y+'px';
+
+  // SVG countdown ring
+  const r = 24, circ = 2*Math.PI*r;
+  el.innerHTML = `
+    <svg viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg">
+      <circle class="ring-track" cx="28" cy="28" r="${r}"/>
+      <circle class="ring-fill" cx="28" cy="28" r="${r}"
+        stroke-dasharray="${circ.toFixed(1)}"
+        stroke-dashoffset="0"
+        style="animation:ring-drain ${life}ms linear forwards"/>
+    </svg>
+    <span class="paw-icon">${isGold?'✨':'🐾'}</span>`;
+
+  el.addEventListener('click',  e=>{ e.stopPropagation(); catchPaw(id); });
+  el.addEventListener('touchstart', e=>{ e.preventDefault(); catchPaw(id); },{passive:false});
   gameArea.appendChild(el);
-  gSpawnTmo=setTimeout(spawnFish, getSpawnDelay());
+
+  // Auto-miss when lifetime ends
+  paw.autoMissTmo = setTimeout(()=>{ if(!paw.done) missPaw(id); }, life);
+  gSpawnTmo = setTimeout(spawnPaw, getSpawnInterval());
 }
 
-function catchFish(id,el){
+function catchPaw(id){
   if(gState!=='playing') return;
-  const fish=gFish.find(f=>f.id===id);
-  if(!fish||fish.dead) return;
-  fish.dead=true;
-  gScore+=fish.type.pts;
-  scoreVal.textContent=fmt4(gScore);
+  const paw = gPaws.find(p=>p.id===id);
+  if(!paw||paw.done) return;
+  paw.done=true; clearTimeout(paw.autoMissTmo);
+  gScore+=paw.pts; scoreVal.textContent=fmt4(gScore);
   scoreVal.classList.remove('bump'); void scoreVal.offsetWidth; scoreVal.classList.add('bump');
+
+  const el=document.getElementById('pp-'+id);
+  if(el){ el.classList.remove('appearing'); el.classList.add('catching'); setTimeout(()=>el.remove(),360); }
+
   const pop=document.createElement('div');
-  pop.className='catch-pts';
-  pop.textContent='+'+fish.type.pts;
-  pop.style.left=fish.x+'%'; pop.style.top=fish.y+'%';
-  pop.style.color=fish.type.pts>=50?'#FFD700':'var(--green)';
-  gameArea.appendChild(pop);
-  setTimeout(()=>pop.remove(),900);
-  el.classList.add('caught');
-  setTimeout(()=>{ if(el.parentNode) el.remove(); },400);
+  pop.className='catch-pts'; pop.textContent='+'+paw.pts;
+  pop.style.left=paw.x+'px'; pop.style.top=paw.y+'px';
+  pop.style.color=paw.pts>=30?'#FFD700':'var(--green)';
+  gameArea.appendChild(pop); setTimeout(()=>pop.remove(),900);
+
   gamePolu.classList.remove('sad'); gamePolu.classList.add('happy'); setFace('happy');
   showSpeech(CATCH_Q[Math.floor(Math.random()*CATCH_Q.length)]);
   setTimeout(()=>{ gamePolu.classList.remove('happy'); setFace('neutral'); },600);
@@ -472,81 +613,68 @@ function catchFish(id,el){
   setTimeout(()=>gameTerm.style.boxShadow='',320);
 }
 
-function escapedFish(fish){
-  fish.dead=true; gEscaped++;
-  escapedVal.textContent=gEscaped;
-  escapedVal.classList.remove('red-flash'); void escapedVal.offsetWidth;
-  escapedVal.classList.add('red-flash');
-  const el=document.getElementById('gf-'+fish.id);
-  if(el) el.remove();
+function missPaw(id){
+  if(gState!=='playing') return;
+  const paw=gPaws.find(p=>p.id===id);
+  if(!paw||paw.done) return;
+  paw.done=true; gMissed++;
+  missedVal.textContent=gMissed;
+  missedVal.classList.remove('red-flash'); void missedVal.offsetWidth;
+  missedVal.classList.add('red-flash');
+  const el=document.getElementById('pp-'+id);
+  if(el){ el.classList.remove('appearing'); el.classList.add('missing'); setTimeout(()=>el.remove(),500); }
   gamePolu.classList.remove('happy'); gamePolu.classList.add('sad'); setFace('sad');
   showSpeech(MISS_Q[Math.floor(Math.random()*MISS_Q.length)]);
   setTimeout(()=>{ gamePolu.classList.remove('sad'); setFace('neutral'); },750);
-  if(gEscaped>=5) endGame();
-}
-
-function gameLoop(now){
-  if(gState!=='playing') return;
-  const dt=Math.min(now-gLast,80);
-  gLast=now;
-  gFish=gFish.filter(fish=>{
-    if(fish.dead) return false;
-    fish.x-=fish.spd*dt/1000;
-    const el=document.getElementById('gf-'+fish.id);
-    if(!el) return false;
-    if(fish.x<-12){ escapedFish(fish); return false; }
-    el.style.left=fish.x+'%';
-    return !fish.dead;
-  });
-  gRaf=requestAnimationFrame(gameLoop);
+  if(gMissed>=5) endGame();
 }
 
 function startGame(){
-  gState='playing'; gScore=0; gEscaped=0; gTime=60;
-  gFish=[]; gFishId=0;
-  scoreVal.textContent='0000'; escapedVal.textContent='0'; timerVal.textContent='01:00';
+  gState='playing'; gScore=0; gMissed=0; gTime=60; gPaws=[]; gPawId=0;
+  scoreVal.textContent='0000'; missedVal.textContent='0'; timerVal.textContent='01:00';
   timerVal.classList.remove('urgent');
   startScreen.classList.add('hidden'); endScreen.classList.add('hidden');
   setFace('neutral'); gamePolu.className='game-polu'; gameSpeech.classList.remove('show');
-  document.querySelectorAll('.fish,.catch-pts').forEach(el=>el.remove());
-  gLast=performance.now();
-  gRaf=requestAnimationFrame(gameLoop);
-  gSpawnTmo=setTimeout(spawnFish,700);
+  document.querySelectorAll('.paw-print,.catch-pts').forEach(el=>el.remove());
+  gSpawnTmo=setTimeout(spawnPaw,500);
   gTimerIv=setInterval(()=>{
-    gTime--;
-    timerVal.textContent=fmtTime(gTime);
+    gTime--; timerVal.textContent=fmtTime(gTime);
     if(gTime<=10) timerVal.classList.add('urgent');
-    if(gTime<=0) endGame();
+    if(gTime<=0)  endGame();
   },1000);
 }
 
 function endGame(){
   if(gState!=='playing') return;
   gState='over';
-  clearTimeout(gSpawnTmo); clearInterval(gTimerIv); cancelAnimationFrame(gRaf);
-  document.querySelectorAll('.fish').forEach(el=>el.remove()); gFish=[];
-  if(gScore>gHS){ gHS=gScore; localStorage.setItem('polu-hs',gHS); }
-  document.getElementById('hsDisplay').textContent=fmt4(gHS);
-  document.getElementById('hsDisplay2').textContent=fmt4(gHS);
-  document.getElementById('finalScore').textContent=fmt4(gScore);
+  clearTimeout(gSpawnTmo); clearInterval(gTimerIv);
+  document.querySelectorAll('.paw-print').forEach(el=>el.remove()); gPaws=[];
+  if(gScore>gHS){ gHS=gScore; localStorage.setItem('polu-hs2',gHS); }
+  document.getElementById('hsDisplay').textContent  = fmt4(gHS);
+  document.getElementById('hsDisplay2').textContent = fmt4(gHS);
+  document.getElementById('finalScore').textContent = fmt4(gScore);
   let rating,msg,face;
-  if(gScore===0)   {rating='polu is unimpressed 😑';    msg='you caught literally nothing.';   face='sleep';}
-  else if(gScore<50) {rating='polu is skeptical 😐';     msg='could try harder, honestly.';     face='sad';}
-  else if(gScore<120){rating='polu finds you acceptable 🤍'; msg='adequate fish supply.';       face='neutral';}
-  else if(gScore<250){rating='polu is pleased ✨';        msg='this is acceptable service.';    face='happy';}
-  else               {rating='polu is briefly impressed 👑'; msg='you may pet the floof.';     face='excited';}
+  if(gScore===0)   {rating='polu is unimpressed 😑';    msg='you caught zero paws. zero.';   face='sleep';}
+  else if(gScore<50) {rating='polu is skeptical 😐';     msg='those paws deserved better.';   face='sad';}
+  else if(gScore<120){rating='polu finds you acceptable 🤍'; msg='adequate paw collection.'; face='neutral';}
+  else if(gScore<250){rating='polu is pleased ✨';        msg='impressive paw coordination.'; face='happy';}
+  else               {rating='polu is briefly impressed 👑'; msg='you may pet the floof.';   face='excited';}
   document.getElementById('polusRating').textContent=rating;
   document.getElementById('endMsg').textContent=msg;
-  setFace(face);
-  endScreen.classList.remove('hidden');
+  setFace(face); endScreen.classList.remove('hidden');
 }
 
-document.getElementById('startBtn').addEventListener('click', startGame);
-document.getElementById('restartBtn').addEventListener('click', startGame);
+document.getElementById('startBtn').addEventListener('click',   startGame);
+document.getElementById('restartBtn').addEventListener('click',  startGame);
 document.getElementById('openGame').addEventListener('click', ()=>{
   document.getElementById('gameSection').scrollIntoView({behavior:'smooth'});
   setTimeout(()=>{ if(gState==='idle'||gState==='over') startGame(); },650);
 });
+
+// Add CSS keyframe for ring-drain dynamically
+const style=document.createElement('style');
+style.textContent=`@keyframes ring-drain{from{stroke-dashoffset:0}to{stroke-dashoffset:${(2*Math.PI*24).toFixed(1)}}}`;
+document.head.appendChild(style);
 
 // ==================== POLU CAM ====================
 function getPolusStatus(){
@@ -579,8 +707,7 @@ async function openCam(){
   camOverlay.classList.add('open');
   camImg.style.display='none'; camLoading.style.display='block';
   camLoading.innerHTML='<span class="spin">🐾</span>\nloading polu...';
-  camStatus.textContent='POLU STATUS: '+getPolusStatus();
-  camTime.textContent='—';
+  camStatus.textContent='POLU STATUS: '+getPolusStatus(); camTime.textContent='—';
   const v=Date.now();
   const imgUrl=`https://raw.githubusercontent.com/arvindramachandran026/askpolu-homepage/master/polu-live.jpg?v=${v}`;
   fetch('https://api.github.com/repos/arvindramachandran026/askpolu-homepage/commits?path=polu-live.jpg&per_page=1')
@@ -594,7 +721,7 @@ async function openCam(){
   img.src=imgUrl;
 }
 function closeCam(){ camOverlay.classList.remove('open'); }
-document.getElementById('openCam').addEventListener('click', openCam);
+document.getElementById('openCam').addEventListener('click',  openCam);
 document.getElementById('camClose').addEventListener('click', closeCam);
 camOverlay.addEventListener('click', e=>{ if(e.target===camOverlay) closeCam(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeCam(); });
