@@ -436,11 +436,10 @@ document.querySelectorAll('.card').forEach(card => {
   const world  = engine.world;
   const catCvs = document.getElementById('siteCatCvs');
   const ctx    = catCvs.getContext('2d');
+  let floorB, leftB, rightB;
+  const dragZone = document.getElementById('catDragZone');
   function resizeCvs() { catCvs.width=window.innerWidth; catCvs.height=window.innerHeight; updateBounds(); }
   window.addEventListener('resize', ()=>{ resizeCvs(); syncPlatforms(); }, {passive:true});
-  resizeCvs();
-  const dragZone = document.getElementById('catDragZone');
-  let floorB, leftB, rightB;
   function updateBounds() {
     const W=window.innerWidth, H=window.innerHeight;
     if (floorB) World.remove(world,[floorB,leftB,rightB]);
@@ -450,6 +449,7 @@ document.querySelectorAll('.card').forEach(card => {
     rightB=Bodies.rectangle(W+25,H/2,50,H+200,{...s,label:'wall'});
     World.add(world,[floorB,leftB,rightB]);
   }
+  resizeCvs();
   const catBody=Bodies.rectangle(window.innerWidth*0.3,window.innerHeight-CAT_H-10,CAT_W,CAT_H,
     {label:'cat',inertia:Infinity,friction:0.6,restitution:0.1,frictionAir:0.01});
   World.add(world,catBody);
