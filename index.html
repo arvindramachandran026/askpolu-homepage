@@ -462,7 +462,12 @@ document.querySelectorAll('.card').forEach(card => {
       const r=el.getBoundingClientRect();
       if(r.width<60||r.bottom<0||r.top>window.innerHeight){if(platMap.has(el)){World.remove(world,platMap.get(el));platMap.delete(el);}continue;}
       const cx=r.left+r.width/2,cy=r.top+10,pw=r.width;
-      if(platMap.has(el)){const ex=platMap.get(el);const exW=ex.bounds.max.x-ex.bounds.min.x;if(Math.abs(exW-pw)<20){Body.setPosition(ex,{x:cx,y:cy});continue;}World.remove(world,ex);platMap.delete(el);}
+      if(platMap.has(el)){
+        const ex=platMap.get(el);
+        const exCx=(ex.bounds.min.x+ex.bounds.max.x)/2,exCy=(ex.bounds.min.y+ex.bounds.max.y)/2,exW=ex.bounds.max.x-ex.bounds.min.x;
+        if(Math.abs(exCx-cx)<4&&Math.abs(exCy-cy)<4&&Math.abs(exW-pw)<20)continue;
+        World.remove(world,ex);platMap.delete(el);
+      }
       const b=Bodies.rectangle(cx,cy,pw,20,{isStatic:true,label:'platform',friction:0.8,restitution:0});
       b._el=el; World.add(world,b); platMap.set(el,b);
     }
@@ -604,6 +609,13 @@ document.querySelectorAll('.card').forEach(card => {
     Engine.update(engine,dt);
     ctx.clearRect(0,0,catCvs.width,catCvs.height);
     if(!visible)return;
+    // Safety: reset cat if it escapes the viewport
+    const p=catBody.position;
+    if(p.y<-300||p.y>window.innerHeight+400||p.x<-200||p.x>window.innerWidth+200){
+      Body.setPosition(catBody,{x:Math.max(60,Math.min(window.innerWidth-60,p.x<0?100:window.innerWidth-100)),y:window.innerHeight-CAT_H-10});
+      Body.setVelocity(catBody,{x:0,y:0});
+      catState='idle'; stateFrames=0;
+    }
     updateAI();
     const drawY=catBody.position.y+CAT_H/2;
     drawCat(ctx,catBody.position.x,drawY,catState,catFrame,catFacing);
