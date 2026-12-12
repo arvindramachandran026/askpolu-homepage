@@ -45,7 +45,7 @@
     .cat-reaction { position: absolute; top: -2rem; left: 50%; transform: translateX(-50%); font-size: 0.95rem; font-family: 'DM Mono', monospace; color: var(--pink); text-shadow: 0 0 10px var(--pink); white-space: nowrap; pointer-events: none; opacity: 0; }
     .cat-reaction.show { animation: pop-up 1.4s ease forwards; }
     @keyframes pop-up { 0%{opacity:0;transform:translateX(-50%) translateY(0)} 15%{opacity:1;transform:translateX(-50%) translateY(-12px)} 75%{opacity:1;transform:translateX(-50%) translateY(-18px)} 100%{opacity:0;transform:translateX(-50%) translateY(-26px)} }
-    .tagline { font-size: clamp(0.95rem,2.3vw,1.3rem); color: var(--muted); font-style: italic; max-width: 560px; min-height: 1.9em; line-height: 1.5; }
+    .tagline { font-size: clamp(0.95rem,2.3vw,1.3rem); color: var(--muted); font-style: italic; max-width: min(560px,90vw); min-height: 1.9em; line-height: 1.5; overflow-wrap: break-word; word-break: break-word; }
     .tagline .tb { display: inline-block; width: 2px; height: 1em; background: var(--pink); margin-left: 2px; vertical-align: middle; animation: tb 1s step-start infinite; }
     @keyframes tb { 50%{opacity:0} }
     .hero-ctas { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
@@ -426,12 +426,13 @@ window.addEventListener('resize', resizeCatCvs);
 // Site palette
 const CC = { cyan:'#00E5FF', pink:'#FF6BF0', purple:'#8B2FC9', amber:'#C8820A' };
 
-// Cursor
+// Cursor + touch
 let mx = window.innerWidth*0.6, my = window.innerHeight-80;
 let mLast = Date.now(), mMoved = false;
-document.addEventListener('mousemove', e => {
-  mx = e.clientX; my = e.clientY; mLast = Date.now(); mMoved = true;
-});
+function onPointer(x, y) { mx = x; my = y; mLast = Date.now(); mMoved = true; }
+document.addEventListener('mousemove', e => onPointer(e.clientX, e.clientY));
+document.addEventListener('touchmove',  e => { const t=e.touches[0]; onPointer(t.clientX, t.clientY); }, { passive:true });
+document.addEventListener('touchstart', e => { const t=e.touches[0]; onPointer(t.clientX, t.clientY); }, { passive:true });
 
 function groundY() { return window.innerHeight - 58; }
 
