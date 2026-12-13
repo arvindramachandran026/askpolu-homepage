@@ -9,6 +9,11 @@ const APPS = [
     desc: "Turn Instagram reels into real trip itineraries. AI-powered travel planning from the places you've already saved.",
     tags: ['ai', 'travel', 'reels'],
   },
+  {
+    href: 'https://spliit.askpolu.com', icon: '🧾', title: 'Spliit', url: 'spliit.askpolu.com', delay: 'd8',
+    desc: 'Split expenses with friends and family — no account needed. Multi-currency support with live exchange rates.',
+    tags: ['finance', 'groups'],
+  },
 ];
 
 function spotlight(e) {
