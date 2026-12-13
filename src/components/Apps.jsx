@@ -10,8 +10,8 @@ const APPS = [
     tags: ['ai', 'travel', 'reels'],
   },
   {
-    href: 'https://spliit.askpolu.com', icon: '🧾', title: 'Spliit', url: 'spliit.askpolu.com', delay: 'd8',
-    desc: 'Split expenses with friends and family — no account needed. Multi-currency support with live exchange rates.',
+    href: 'https://spliit.askpolu.com', icon: '🧾', title: 'Polupay', url: 'spliit.askpolu.com', delay: 'd8',
+    desc: 'Split expenses with friends and family, settle up fast. No awkward money talks.',
     tags: ['finance', 'groups'],
   },
 ];
