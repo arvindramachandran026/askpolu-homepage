@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Cursor from './components/Cursor.jsx';
 import BgCanvas from './components/BgCanvas.jsx';
 import SiteCat from './cat/SiteCat.jsx';
 import PoluCam from './components/PoluCam.jsx';
 import Hero from './components/Hero.jsx';
-import PawCatcher from './components/PawCatcher.jsx';
+import ToyShelf from './components/ToyShelf.jsx';
 import Apps from './components/Apps.jsx';
 
 function useFadeIns() {
@@ -19,9 +19,10 @@ function useFadeIns() {
   }, []);
 }
 
+const scrollToToys = () => document.getElementById('toys')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
 export default function App() {
   const [camOpen, setCamOpen] = useState(false);
-  const gameRef = useRef(null);
   useFadeIns();
 
   return (
@@ -31,8 +32,8 @@ export default function App() {
       <SiteCat />
       <PoluCam open={camOpen} onClose={() => setCamOpen(false)} />
       <main>
-        <Hero onPlay={() => gameRef.current?.scrollAndStart()} onCam={() => setCamOpen(true)} />
-        <PawCatcher ref={gameRef} />
+        <Hero onPlay={scrollToToys} onCam={() => setCamOpen(true)} />
+        <ToyShelf />
         <Apps />
         <footer>
           <p>powered by <span className="hi">Polu</span> 🤍</p>

@@ -69,7 +69,7 @@ export default function Hero({ onPlay, onCam }) {
       <AsciiCat />
       <Typewriter />
       <div className="hero-ctas fade-in d5">
-        <button className="btn-neon btn-game" data-cat-platform onClick={onPlay}>🐾 Paw Catcher</button>
+        <button className="btn-neon btn-game" data-cat-platform onClick={onPlay}>🧶 Play with Polu</button>
         <button className="btn-neon btn-cam" data-cat-platform onClick={onCam}>📸 Spy on Polu</button>
       </div>
       <div className="scroll-hint fade-in d6"><span>scroll</span><span>↓</span></div>

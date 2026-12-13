@@ -15,6 +15,11 @@ const MAX_JUMP_VX = 560;
 const LAND_MARGIN = 18;
 const EDGE_SLACK = 6;
 const THROW_MAX = 1400;
+const MAX_RISE_FAR = 650;
+const MAX_JUMP_VX_FAR = 950;
+
+const C_PINK = '#FF6BF0';
+const C_AMBER = '#C8820A';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -84,7 +89,7 @@ export function createCat(canvas) {
     if (drag.active) return;
     if (c.grounded) {
       // Plant the feet hard when crouching or landing so the cat never slides through a turn.
-      const brake = c.state === 'crouch' || c.state === 'land' ? 4 : 1;
+      const brake = c.state === 'crouch' || c.state === 'land' || c.state === 'eat' || c.state === 'paw' ? 4 : 1;
       const dv = c.desiredVx - c.vx, max = ACCEL * brake * dt;
       c.vx += clamp(dv, -max, max);
     } else {
@@ -132,15 +137,16 @@ export function createCat(canvas) {
 
   // ---------- jumping ----------
   // Ballistic solution from the cat's current spot to (tx, s.top) with `extra` px of clearance.
-  function solveJump(s, tx, extra) {
+  // `far` relaxes the limits: Polu will make a heroic leap to reach a toy.
+  function solveJump(s, tx, extra, far) {
     const rise = c.y - s.top;
-    if (rise > MAX_RISE) return null;
+    if (rise > (far ? MAX_RISE_FAR : MAX_RISE)) return null;
     const apex = Math.max(rise, 0) + extra;
     const vy = -Math.sqrt(2 * G * apex);
     const tUp = -vy / G;
     const T = tUp + Math.sqrt(2 * (apex - rise) / G);
     const vx = (tx - c.x) / T;
-    if (Math.abs(vx) > MAX_JUMP_VX) return null;
+    if (Math.abs(vx) > (far ? MAX_JUMP_VX_FAR : MAX_JUMP_VX)) return null;
     // Jumping down/level from a ledge: we must clear our own ledge on the way down.
     const g = c.grounded && c.ground !== 'floor' ? surface(c.ground) : null;
     if (g && rise <= 0) {
@@ -150,7 +156,7 @@ export function createCat(canvas) {
     return { vx, vy };
   }
 
-  function planJump(s, preferX) {
+  function planJump(s, preferX, far) {
     if (!s || s.key === c.ground) return false;
     const sy = window.scrollY;
     if (s.top < sy + 70) return false; // landing spot would be under the top edge
@@ -158,8 +164,8 @@ export function createCat(canvas) {
     if (r < l) return false;
     const tx = clamp(preferX ?? c.x + rand(-90, 90), l, r);
     const extra = rand(30, 60);
-    if (!solveJump(s, tx, extra)) return false;
-    c.jump = { key: s.key, tx, extra };
+    if (!solveJump(s, tx, extra, far)) return false;
+    c.jump = { key: s.key, tx, extra, far };
     c.desiredVx = 0;
     setState('crouch');
     return true;
@@ -167,7 +173,15 @@ export function createCat(canvas) {
 
   function launch() {
     const j = c.jump, s = j && surface(j.key);
-    const v = s && solveJump(s, j.tx, j.extra);
+    if (j && j.pounce) {
+      // Pounce at the laser dot: up and back down onto the same floor.
+      const vy = -Math.sqrt(2 * G * clamp(j.extra, 30, 320));
+      c.vx = clamp((j.tx - c.x) / (2 * -vy / G), -700, 700); c.vy = vy;
+      c.grounded = false; c.ground = null; c.pouncing = true; c.pounceBest = Infinity;
+      setState('jump');
+      return;
+    }
+    const v = s && solveJump(s, j.tx, j.extra, j.far);
     if (!v) { c.jump = null; setState('idle'); return; }
     c.vx = v.vx; c.vy = v.vy;
     c.grounded = false; c.ground = null;
@@ -250,6 +264,167 @@ export function createCat(canvas) {
     setState('sit');
   }
 
+  // ---------- toys (the "Play with Polu" section) ----------
+  // Toy positions are document coordinates, kept inside the [data-toy-room] box.
+  const toy = { kind: null, x: 0, y: 0, vx: 0, vy: 0, rot: 0, still: 0, ground: false, auto: 0, eaten: 0, msg: '', cd: 0 };
+  let room = null;
+
+  function readRoom() {
+    const el = document.querySelector('[data-toy-room]'), fl = el && el.querySelector('[data-toy-floor]');
+    if (!fl) return null;
+    const r = el.getBoundingClientRect(), f = fl.getBoundingClientRect(), sy = window.scrollY;
+    return { l: r.left, r: r.right, top: r.top + sy, floor: f.top + sy, key: fl };
+  }
+
+  function say(msg) {
+    if (msg === toy.msg) return;
+    toy.msg = msg;
+    window.dispatchEvent(new CustomEvent('polu:status', { detail: { msg, eaten: toy.eaten } }));
+  }
+
+  function onToy(e) {
+    const { kind, x, y } = e.detail || {};
+    room = readRoom();
+    if (!kind || !room) { toy.kind = null; say('toys away. polu returns to loafing.'); return; }
+    const sy = window.scrollY, w = room.r - room.l;
+    // No tap position (a shelf button): put the toy on the far side of the room from Polu.
+    const px = x ?? (c.x < room.l + w / 2 ? room.r - w * 0.2 : room.l + w * 0.2);
+    const py = y != null ? y + sy : kind === 'laser' ? room.floor - 120 : room.top + 30;
+    Object.assign(toy, {
+      kind, x: clamp(px, room.l + 12, room.r - 12), y: clamp(py, room.top + 12, room.floor - 12),
+      vx: 0, vy: 0, still: 0, ground: false, auto: 0,
+    });
+    if (kind === 'yarn') { toy.vx = x != null ? (px > c.x ? 1 : -1) * 160 : (px > c.x ? -1 : 1) * 380; toy.vy = -150; }
+    if (kind === 'laser') say('a red dot appeared. polu is very interested.');
+  }
+
+  function stepToy(dt) {
+    if (!toy.kind || !room) return;
+    toy.cd = Math.max(0, toy.cd - dt);
+    if (toy.kind === 'laser') {
+      const sy = window.scrollY, py = ptr.y + sy;
+      const inRoom = ptr.x >= room.l && ptr.x <= room.r && py >= room.top && py <= room.floor && performance.now() - ptr.lastMove < 2500;
+      let tx, ty;
+      if (inRoom) { tx = ptr.x; ty = py; }
+      else { // nobody's holding the pointer: the dot wanders, and now and then it stops
+        toy.auto += dt;
+        const w = room.r - room.l;
+        tx = room.l + w / 2 + Math.sin(toy.auto * 0.6) * w * 0.36;
+        ty = room.floor - 14 - Math.abs(Math.sin(toy.auto * 1.1)) * 150;
+        if (Math.sin(toy.auto * 0.37) > 0.6) { tx = toy.x; ty = toy.y; }
+      }
+      ty = clamp(ty, room.top + 8, room.floor - 5);
+      const ox = toy.x, oy = toy.y, k = Math.min(1, dt * 16);
+      toy.x += (tx - toy.x) * k; toy.y += (ty - toy.y) * k;
+      toy.still = Math.hypot(toy.x - ox, toy.y - oy) / dt < 40 ? toy.still + dt : 0;
+      return;
+    }
+    const r = toy.kind === 'yarn' ? 11 : 7;
+    toy.vy += G * dt; toy.x += toy.vx * dt; toy.y += toy.vy * dt;
+    if (toy.y > room.floor - r) {
+      toy.y = room.floor - r;
+      toy.vy = Math.abs(toy.vy) > 140 ? -toy.vy * 0.45 : 0;
+      toy.vx *= 1 - 2.4 * dt; // rolling friction
+    }
+    if (toy.y < room.top + r) { toy.y = room.top + r; toy.vy = Math.abs(toy.vy) * 0.5; }
+    if (toy.x < room.l + r) { toy.x = room.l + r; toy.vx = Math.abs(toy.vx) * 0.7; }
+    if (toy.x > room.r - r) { toy.x = room.r - r; toy.vx = -Math.abs(toy.vx) * 0.7; }
+    toy.rot += toy.vx * dt / r;
+    toy.ground = toy.vy === 0 && toy.y >= room.floor - r - 0.5;
+  }
+
+  // Walk/run toward x inside the room. Same skid-before-turn rule as the free walk.
+  function moveToward(x, speed) {
+    const tx = clamp(x, room.l + HALF_W + 6, room.r - HALF_W - 6), dx = tx - c.x;
+    if (Math.abs(dx) < 6) {
+      c.desiredVx = 0;
+      if (c.state === 'walk' || c.state === 'run') setState('idle');
+      return;
+    }
+    const want = dx > 0 ? 1 : -1;
+    if (Math.abs(c.vx) < 40 || Math.sign(c.vx) === want) c.facing = want;
+    c.desiredVx = want * Math.min(speed, Math.abs(dx) * 4 + 30);
+    const st = speed >= RUN && Math.abs(dx) > 70 ? 'run' : 'walk';
+    if (c.state !== st) setState(st, true);
+  }
+
+  // Returns true when the toy is in charge of this frame's behaviour.
+  function play() {
+    if (!toy.kind || !room) return false;
+    const sy = window.scrollY;
+    if (room.floor < sy + 80 || room.floor > sy + H - 10) return false; // room off-screen: normal cat life
+    if (!c.grounded) return true; // airborne: physics decides
+    if (c.state === 'crouch' || c.state === 'land') return false; // let the jump/landing play out
+
+    if (c.ground !== room.key) {
+      const s = surface(room.key), tx = toy.x;
+      if (planJump(s, tx) || planJump(s, tx, true)) { say('polu heard a toy...'); return true; }
+      Object.assign(c, { x: clamp(tx, room.l + 30, room.r - 30), y: sy - 8, vx: 0, vy: 60, grounded: false, ground: null, jump: null });
+      setState('fall'); // too far to leap: drop in from the top, right above the room
+      say('polu heard a toy...');
+      return true;
+    }
+
+    const d = toy.x - c.x;
+    if (c.pouncing) { // just landed from a pounce
+      c.pouncing = false;
+      toy.cd = 1.2; toy.still = 0; // wait for the dot to settle again before the next pounce
+      say(c.pounceBest < 34 ? 'got it... wait, where did it go?' : 'missed. polu pretends that was on purpose.');
+    }
+
+    if (toy.kind === 'treat') {
+      if (c.state === 'eat') {
+        c.desiredVx = 0;
+        if (c.stateT > 1.1) { toy.kind = null; toy.eaten++; toy.msg = ''; say('nom. drop another one?'); setState('happy'); }
+        return true;
+      }
+      if (toy.ground && Math.abs(d) < 22) {
+        if (Math.abs(c.vx) < 40) { c.desiredVx = 0; setState('eat'); say('polu found the treat...'); }
+        else c.desiredVx = 0; // skid to a stop over the treat first
+        return true;
+      }
+      moveToward(toy.x, RUN);
+      say('treat spotted. polu is sprinting.');
+      return true;
+    }
+
+    if (toy.kind === 'yarn') {
+      if (c.state === 'paw') {
+        c.desiredVx = 0;
+        if (!c.pawed && c.stateT > 0.18) {
+          c.pawed = true;
+          if (Math.abs(toy.x - c.x) < 42 && toy.y > room.floor - 60) {
+            toy.vx = c.facing * rand(320, 660); toy.vy = -rand(240, 600); toy.cd = 0.5;
+            say('bap! the yarn goes flying.');
+          }
+        }
+        if (c.stateT > 0.5) setState('idle');
+        return true;
+      }
+      if (Math.abs(d) < 30 && toy.y > room.floor - 50 && toy.cd <= 0 && Math.abs(c.vx) < 60) {
+        c.desiredVx = 0; c.facing = d >= 0 ? 1 : -1;
+        setState('paw');
+        return true;
+      }
+      moveToward(toy.x - Math.sign(d) * 16, Math.abs(d) > 200 ? RUN : 160);
+      if (Math.abs(d) > 40) say('chasing the yarn ball.');
+      return true;
+    }
+
+    // laser
+    if (toy.still > 0.35 && Math.abs(d) < 300 && toy.cd <= 0 && Math.abs(c.vx) < 40) {
+      // Aim so the front paws meet the dot at the top of the arc.
+      c.jump = { pounce: true, tx: clamp(toy.x - Math.sign(d) * 14, room.l + 30, room.r - 30), extra: Math.max(30, room.floor - toy.y - 24) };
+      c.desiredVx = 0; c.facing = d >= 0 ? 1 : -1;
+      setState('crouch');
+      say('locked on. butt wiggle...');
+      return true;
+    }
+    if (Math.abs(d) > 40) { moveToward(toy.x - Math.sign(d) * 30, Math.abs(d) > 220 ? RUN : 130); say('stalking the red dot.'); }
+    else { c.desiredVx = 0; if (c.state === 'walk' || c.state === 'run') setState('idle'); }
+    return true;
+  }
+
   // ---------- behaviour ----------
   function think(dt) {
     c.t += dt; c.stateT += dt;
@@ -258,12 +433,21 @@ export function createCat(canvas) {
     if (drag.active) { pinToPointer(); return; }
     const sy = window.scrollY;
     const cursorNear = Math.hypot(ptr.x - c.x, ptr.y + sy - (c.y - 30)) < 150;
+    if (c.grounded) c.walkPhase += Math.abs(c.vx) * dt * 0.11;
+    if (play()) return;
 
     switch (c.state) {
-      case 'crouch':
+      case 'crouch': {
         c.desiredVx = 0;
         if (Math.abs(c.vx) < 40 && c.jump && Math.abs(c.jump.tx - c.x) > 2) c.facing = c.jump.tx > c.x ? 1 : -1;
-        if (c.stateT >= 0.13 && Math.abs(c.vx) < 40) launch();
+        const wiggle = c.jump && c.jump.pounce ? 0.5 : 0.13; // a proper butt wiggle before a pounce
+        if (c.stateT >= wiggle && Math.abs(c.vx) < 40) launch();
+        break;
+      }
+      case 'eat':
+      case 'happy':
+        c.desiredVx = 0;
+        if (c.stateT > 1.4) { setState('idle'); c.nextThink = rand(0.6, 1.6); }
         break;
       case 'land':
         c.desiredVx = 0;
@@ -321,7 +505,6 @@ export function createCat(canvas) {
       default: // 'fall', 'jump': physics decides when we land
         break;
     }
-    if (c.grounded) c.walkPhase += Math.abs(c.vx) * dt * 0.11;
   }
 
   function keepOnScreen() {
@@ -357,14 +540,61 @@ export function createCat(canvas) {
     const swingTarget = drag.active ? clamp(-drag.vx / 2200, -0.45, 0.45) : 0;
     c.swing += (swingTarget - c.swing) * Math.min(1, dt * 10);
 
+    drawToy();
     const feet = c.y - window.scrollY;
     const fresh = performance.now() - ptr.lastMove < 4000;
+    const seatedPose = c.state === 'eat' || c.state === 'happy';
     drawCat(ctx, c.x, feet, {
-      state: c.state, t: c.t, facing: c.facing, walkPhase: c.walkPhase,
+      state: seatedPose ? 'sit' : c.state, t: c.t, facing: c.facing, walkPhase: c.walkPhase,
       squashX: c.squashX, squashY: c.squashY, swing: c.swing,
       grounded: c.grounded, lookX: fresh ? clamp((ptr.x - c.x) / 120, -1, 1) * c.facing : 0,
       lookY: fresh ? clamp((ptr.y - (feet - 38)) / 120, -1, 1) : 0,
     });
+    const bubble = { eat: 'nom nom', happy: '♥', paw: toy.kind === 'yarn' ? 'bap' : '' }[c.state]
+      ?? (c.state === 'crouch' && c.jump && c.jump.pounce ? '!' : '');
+    if (bubble) {
+      ctx.font = '500 12px "DM Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = C_PINK;
+      ctx.shadowColor = C_PINK; ctx.shadowBlur = 8;
+      ctx.fillText(bubble, c.x + c.facing * 10, feet - 70);
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  function drawToy() {
+    if (!toy.kind) return;
+    const x = toy.x, y = toy.y - window.scrollY;
+    if (y < -20 || y > H + 20) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (toy.kind === 'treat') {
+      ctx.fillStyle = '#2A1C05'; ctx.strokeStyle = C_AMBER;
+      ctx.shadowColor = C_AMBER; ctx.shadowBlur = 6;
+      ctx.beginPath();
+      ctx.moveTo(-10, 0); ctx.bezierCurveTo(-7, -6, 0, -7, 4, -2); ctx.lineTo(9, -5); ctx.lineTo(9, 5); ctx.lineTo(4, 2);
+      ctx.bezierCurveTo(0, 7, -7, 6, -10, 0); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (toy.kind === 'yarn') {
+      ctx.rotate(toy.rot);
+      ctx.fillStyle = '#0A2A33'; ctx.strokeStyle = '#00E5FF';
+      ctx.shadowColor = '#00E5FF'; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-8, -4); ctx.quadraticCurveTo(0, -1, 3, 9);
+      ctx.moveTo(-5, -9); ctx.quadraticCurveTo(1, -4, 9, -4);
+      ctx.moveTo(-10, 3); ctx.quadraticCurveTo(-3, 3, -1, 10);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#FF3B5C';
+      ctx.shadowColor = '#FF3B5C'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFD0D8'; ctx.shadowBlur = 0;
+      ctx.beginPath(); ctx.arc(0, 0, 2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
   }
 
   // ---------- input ----------
@@ -446,14 +676,20 @@ export function createCat(canvas) {
   window.addEventListener('keydown', onKey);
   window.addEventListener('resize', onResize);
   window.addEventListener('blur', onPointerUp);
+  window.addEventListener('polu:toy', onToy);
 
   // ---------- loop ----------
   let raf = 0, last = performance.now(), acc = 0;
   function tick(dt) {
     surfaces = readSurfaces();
+    room = toy.kind ? readRoom() : null;
     think(dt);
     acc += dt;
-    while (acc >= STEP) { step(STEP); acc -= STEP; }
+    while (acc >= STEP) {
+      step(STEP); stepToy(STEP); acc -= STEP;
+      // Closest the paws (front of the head) came to the dot during a pounce.
+      if (c.pouncing && toy.kind) c.pounceBest = Math.min(c.pounceBest, Math.hypot(toy.x - (c.x + c.facing * 14), toy.y - (c.y - 30)));
+    }
     keepOnScreen();
     render(dt);
   }
@@ -468,6 +704,7 @@ export function createCat(canvas) {
   // Debug handle: inspect state, or step the sim deterministically (e.g. in a throttled background tab).
   window.__poluCat = {
     cat: c,
+    toy,
     get surfaces() { return surfaces; },
     advance(frames, onFrame) { for (let i = 0; i < frames; i++) { tick(1 / 60); onFrame?.(i); } },
   };
@@ -484,6 +721,7 @@ export function createCat(canvas) {
     window.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', onResize);
     window.removeEventListener('blur', onPointerUp);
+    window.removeEventListener('polu:toy', onToy);
     delete window.__poluCat;
   };
 }
